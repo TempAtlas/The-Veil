@@ -117,7 +117,7 @@ function renderWild() {
         h("tbody", {}, special.map((s) => h("tr", {}, h("td", {}, h("strong", {}, s.where)), h("td", {}, s.what))))))));
   }
   for (const a of floor?.areas || []) {
-    const parts = [slotTable(a.dive ? "Diving" : "Grass and cave", merge(a.land), a.levels),
+    const parts = [slotTable(a.statue ? "Alerted by a statue" : a.dive ? "Diving" : "Grass and cave", merge(a.land), a.levels),
       slotTable("Surfing", merge(a.surf), a.levels),
       slotTable("Fishing", merge(a.fishing, "rod"), a.levels, "Rod")].filter(Boolean);
     if (!parts.length) continue;
