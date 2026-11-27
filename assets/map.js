@@ -94,7 +94,7 @@ function renderStage() {
   stage.style.width = `${m.w * px}px`;
   stage.style.height = `${m.h * px}px`;
   const cursor = h("div", { class: "mp-cursor", style: `width:${px}px;height:${px}px`, hidden: true });
-  const at = (p) => p && ["person", "sign", "exit", "spot"].includes(p.kind) ? p : null;
+  const at = (p) => p && ["person", "exit", "spot"].includes(p.kind) ? p : null;
   const spot = at(S.pick);
   stage.replaceChildren(h("img", { src: m.img, alt: `${m.title}, as built`, width: m.w * px, height: m.h * px, class: "mp-img" }),
     spot ? h("div", { class: "mp-cursor on", style: `width:${px}px;height:${px}px;left:${spot.x * px}px;top:${spot.y * px}px` }) : null,
@@ -131,8 +131,6 @@ function whatIsAt(m, x, y) {
     const pi = (m.people || []).findIndex((p) => on(p, tall));
     if (pi >= 0) return { kind: "person", i: pi, x: m.people[pi].x, y: m.people[pi].y };
   }
-  const si = (m.signs || []).findIndex((s) => on(s, false));
-  if (si >= 0) return { kind: "sign", i: si, x, y };
   const ei = (m.exits || []).findIndex((d) => on(d, false));
   if (ei >= 0) return { kind: "exit", i: ei, x, y };
   return { kind: "spot", x, y };
@@ -154,9 +152,9 @@ function renderInfo() {
   if (!m) { box.replaceChildren(); return; }
   if (!p) {
     box.replaceChildren(h("div", { class: "sc-h" }, m.title),
-      h("p", { class: "muted small" }, "Click anything on the map - a marker, a person, a sign, a doorway - to see what it is."),
+      h("p", { class: "muted small" }, "Click anything on the map - a marker, a person, a doorway - to see what it is."),
       h("div", { class: "mp-legend small" }, [["trainer", "Trainer"], ["item", "Item ball"], ["hidden", "Hidden item"], ["trade", "Delver trade"],
-        ["person", "Person"], ["sign", "Sign"], ["exit", "Way out"]]
+        ["person", "Person"], ["exit", "Way out"]]
         .map(([c, t]) => h("span", {}, h("span", { class: `mp-key ${c}` }), t))));
     return;
   }
@@ -186,12 +184,6 @@ function renderInfo() {
       h("div", { class: "muted small" }, `(${o.x}, ${o.y})`)].filter(Boolean));
     return;
   }
-  if (p.kind === "sign") {
-    const s = m.signs[p.i];
-    box.replaceChildren(h("div", { class: "sc-h" }, "A sign"), h("p", { class: "mp-says" }, s.says),
-      h("div", { class: "muted small" }, `(${s.x}, ${s.y})`));
-    return;
-  }
   if (p.kind === "exit") {
     const d = m.exits[p.i];
     const there = M.floors.some((f) => f.maps.some((x) => x.name === d.to));
@@ -202,7 +194,7 @@ function renderInfo() {
   }
   if (p.kind === "spot") {
     box.replaceChildren(h("div", { class: "sc-h" }, m.title), h("p", { class: "muted small" }, `(${p.x}, ${p.y}): nothing here.`),
-      h("p", { class: "muted small" }, "Click a person, an item, a sign or a doorway to see what it is."));
+      h("p", { class: "muted small" }, "Click a person, an item or a doorway to see what it is."));
     return;
   }
   if (p.kind === "trade") {
@@ -246,10 +238,6 @@ function renderList() {
     rows.push(h("div", { class: "sc-sub muted small" }, "People"));
     m.people.forEach((o, i) => rows.push(pickBtn({ kind: "person", i, x: o.x, y: o.y }, o.who)));
   }
-  if (m.signs?.length) {
-    rows.push(h("div", { class: "sc-sub muted small" }, "Signs"));
-    m.signs.forEach((s, i) => rows.push(pickBtn({ kind: "sign", i, x: s.x, y: s.y }, s.says.length > 34 ? s.says.slice(0, 33) + "…" : s.says)));
-  }
   if (m.exits?.length) {
     rows.push(h("div", { class: "sc-sub muted small" }, "Ways out"));
     const seen = new Set();
@@ -260,7 +248,35 @@ function renderList() {
     m.rewards.forEach((r) => rows.push(h("div", { class: "mp-row static" }, `${r.item}${r.qty > 1 ? ` ×${r.qty}` : ""}`,
       h("span", { class: "muted" }, ` - ${titleCase(r.from.replace(/([a-z])([A-Z0-9])/g, "$1 $2"))}`))));
   }
-  box.replaceChildren(h("div", { class: "sc-h" }, "On this map"), ...(rows.length ? rows : [h("div", { class: "muted small" }, "Nothing to pick up, nobody to fight.")]));
+  box.replaceChildren(h("div", { class: "sc-h" }, "On this map"), ...(rows.length ? rows : [h("div", { class: "muted small" }, "Nothing to pick up, nobody to fight.")]),
+    ...wildTable(m.wild));
+}
+
+// (the author: "include the wild encounter table for that area if one exists") its land slots by rate, then the
+// rods and the water; the Glass's rooms have their statues' table instead
+function wildTable(w) {
+  if (!w) return [];
+  const [lo, hi] = w.levels;
+  const lv = lo === hi ? `Lv ${lo}` : `Lv ${lo}-${hi}`;
+  const row = (s, rate, extra) => h("div", { class: "mp-wild-row" }, icon(s.species),
+    h("span", { class: "mp-wild-name" }, s.name, extra ? h("span", { class: "muted" }, ` ${extra}`) : null),
+    h("span", { class: "mp-wild-rate mono" }, `${rate}%`));
+  const block = (title, slots, extra) => slots.length ? [h("div", { class: "mp-wild-h small" }, title),
+    ...merge(slots).map((s) => row(s, s.rate, extra ? extra(s) : ""))] : [];
+  const out = [h("div", { class: "sc-sub muted small" }, w.statue ? `Wild Pokémon (statues, ${lv})` : `Wild Pokémon (${lv})`)];
+  out.push(...block(w.statue ? "Alerted by a statue" : w.dive ? "Underwater" : "Walking", w.land));
+  for (const rod of ["Old Rod", "Super Rod"]) out.push(...block(rod, w.fishing.filter((s) => s.rod === rod)));
+  out.push(...block("Surfing", w.surf));
+  return [h("div", { class: "mp-wild" }, ...out)];
+}
+// a species in several slots: one row, the rates added up
+function merge(slots) {
+  const by = new Map();
+  for (const s of slots) {
+    const had = by.get(s.species);
+    if (had) had.rate += s.rate; else by.set(s.species, { ...s });
+  }
+  return [...by.values()].sort((a, b) => b.rate - a.rate);
 }
 
 // ------------------------------------------------------------------------------------------------ start

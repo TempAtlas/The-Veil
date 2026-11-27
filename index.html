@@ -7,25 +7,30 @@
   <meta name="description" content="A Pokémon Emerald ROM hack: a fallen Champion descends into the Veil.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=202610301215">
-  <script src="assets/site.js?v=202610301215" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono&family=Nunito:wght@400;600;700;800&family=Silkscreen&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=202611262104">
+  <script src="assets/site.js?v=202611262104" defer></script>
 </head>
-<body>
+<body class="home">
 <main>
   <section class="hero">
-    <div class="kicker">A Pokémon Emerald ROM hack</div>
-    <h1 data-title>The Veil</h1>
-    <p class="lead">You were the Champion. Then your partner fell, in front of everyone. Weeks later, grainy footage
-      from deep underground shows a Pokémon of the same species, wearing the same scarf, slipping back into the
-      dark. So you go down after it.</p>
-    <p class="quote">"I don't doubt you can go deeper than most. I'm just not sure you'll be the same person when you
-      come back."</p>
-    <p class="hero-links">
-      <a class="btn btn-primary" href="map.html">Explore the map</a>
-      <a class="btn" href="docs.html">Read the docs</a>
-      <a class="btn" href="calc.html">Damage calculator</a>
-    </p>
+    <div class="hero-text">
+      <div class="kicker">A Pokémon Emerald ROM hack</div>
+      <h1 data-title>The Veil</h1>
+      <p class="lead">You were the Champion. Then your partner fell, in front of everyone. Weeks later, grainy footage
+        from deep underground shows a Pokémon of the same species slipping back into the dark. So you go down after
+        it.</p>
+      <p class="quote">"I don't doubt you can go deeper than most. I'm just not sure you'll be the same person when you
+        come back."</p>
+      <p class="hero-links">
+        <a class="btn btn-primary" href="map.html">Explore the map</a>
+        <a class="btn" href="docs.html">Read the docs</a>
+        <a class="btn" href="calc.html">Damage calculator</a>
+      </p>
+    </div>
+    <figure class="screen hero-screen">
+      <img src="assets/shots/hero.png" alt="The player standing at the edge of the Veil's pit in the desert" width="480" height="320">
+    </figure>
   </section>
 
   <div class="prose">
@@ -35,32 +40,75 @@
       Pokémon who died on the surface have been seen alive inside it.</p>
     <p>One rule holds down there: <strong>Pokémon brought in from outside cannot be used.</strong> Your Champion
       team stays at the gate. Everything you fight with, you find in the dark.</p>
+  </div>
 
-    <h2>How it plays</h2>
-    <ul>
-      <li><strong>A descent, floor by floor.</strong> Each floor is its own place with its own rules: a fractured
-        cave system, a drowned city, and stranger things below.</li>
-      <li><strong>Runs.</strong> Lose a battle and the run is over: you start again at the top with a fresh
-        team. Each run starts a little differently, and the Veil remembers some of what happened.</li>
-      <li><strong>One catch per area.</strong> Every section allows a single catch. A Pokémon from a line you
-        already own doesn't use it up.</li>
-      <li><strong>Level caps and no grinding.</strong> Each floor has a level cap. The Candy Jar raises a Pokémon
-        straight to it, so your time goes on routing and choices, not on grinding.</li>
-      <li><strong>Trainers with a plan.</strong> Every trainer's team is built around one idea, and they use it
-        well. Choose Normal or Hard at the start. Hard brings bigger teams, held items and sharper sets.</li>
-      <li><strong>Things you aren't meant to fight.</strong> Between the floors you'll meet some of these. Run.</li>
-    </ul>
+  <div class="shot-row">
+    <figure class="screen"><img src="assets/shots/f1_clearing.png" alt="The Fallen Clearing" loading="lazy" width="480" height="320"><figcaption>The Fallen Clearing</figcaption></figure>
+    <figure class="screen"><img src="assets/shots/f2_waterfront.png" alt="The drowned city's waterfront" loading="lazy" width="480" height="320"><figcaption>The drowned city</figcaption></figure>
+    <figure class="screen"><img src="assets/shots/f3_cloud.png" alt="The Dreaming" loading="lazy" width="480" height="320"><figcaption>The Dreaming</figcaption></figure>
+  </div>
 
+  <h2 class="section-title">Features</h2>
+  <div class="features">
+    <article class="feature">
+      <h3>Eight floors down</h3>
+      <p>A descent, floor by floor. Each floor is its own place with its own rules, its own music and a boss at the
+        bottom: fractured caves, a drowned city, and stranger things the deeper you go.</p>
+    </article>
+    <article class="feature">
+      <h3>Easy, Normal or Hard</h3>
+      <p>Pick at the start. <strong>Normal</strong> and <strong>Hard</strong> play as a Nuzlocke. <strong>Easy</strong>
+        keeps Normal's teams and drops the Nuzlocke rules: fainted Pokémon can be healed, catches are free, and a lost
+        battle sends you back to where you came onto the floor.</p>
+    </article>
+    <article class="feature">
+      <h3>A Nuzlocke, built in</h3>
+      <p>On Normal and Hard: one catch per area with a dupes clause, fainted Pokémon are gone for good, and losing ends
+        the run. You start again at the top, and the Veil remembers some of what happened.</p>
+    </article>
+    <article class="feature">
+      <h3>Trainers with a plan</h3>
+      <p>Every team is built around one idea, and a rebuilt battle AI reads your team, switches with purpose and
+        doesn't waste its moves. Hard adds a Pokémon per team, held items and sharper sets.</p>
+    </article>
+    <article class="feature">
+      <h3>No grinding</h3>
+      <p>Each floor has a level cap, and the Candy Jar takes a Pokémon straight to it, moves and evolutions included.
+        Effort values are off. Your time goes on routing and choices.</p>
+    </article>
+    <article class="feature">
+      <h3>New starters</h3>
+      <p>Chikorita, Tepig and Sobble come as Veil variants: new types, new abilities and all-new sprites for each line.
+        Your Egg hatches into one of the three, picked at random each run.</p>
+    </article>
+    <article class="feature">
+      <h3>Puzzles and places</h3>
+      <p>Weather halls, a casino run by the house, a tower falling apart under your feet, mirrored mazes of glass.
+        Every floor is drawn from Emerald's and FireRed's own art, recoloured to fit the dark.</p>
+    </article>
+    <article class="feature">
+      <h3>An original soundtrack</h3>
+      <p>New music throughout: low, slow and strange, written for the Veil, with its own battle themes for each floor
+        and every boss.</p>
+    </article>
+    <article class="feature">
+      <h3>Things you aren't meant to fight</h3>
+      <p>Between the floors lie the Killing Floors, and something down there is hunting you. Run.</p>
+    </article>
+  </div>
+
+  <div class="prose">
     <h2>Where it stands</h2>
     <p>The game is in active development and not released yet. The <a href="docs.html">docs</a>, the
-      <a href="map.html">map</a> and the <a href="calc.html">damage calculator</a> follow the current build. The <a href="patcher.html">patcher</a>
-      will open at launch.</p>
+      <a href="map.html">map</a> and the <a href="calc.html">damage calculator</a> follow the current build. The
+      <a href="patcher.html">patcher</a> will open at launch.</p>
 
     <h2>Credits</h2>
     <ul class="small">
       <li>Built on <a href="https://github.com/rh-hideout/pokeemerald-expansion">pokeemerald-expansion</a> by
         the RHH team, itself built on the <a href="https://github.com/pret/pokeemerald">pret</a> decompilation.</li>
-      <li>Pokémon sprites on this site are from <a href="https://play.pokemonshowdown.com">Pokémon Showdown</a>.</li>
+      <li>Pokémon sprites on this site are from <a href="https://play.pokemonshowdown.com">Pokémon Showdown</a>, except
+        the Veil's own starter lines. Screenshots are from the game.</li>
       <li>Pokémon is © Nintendo, Game Freak and The Pokémon Company. This is a free, non-commercial fan project.
         No ROMs are distributed here.</li>
     </ul>

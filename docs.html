@@ -6,10 +6,10 @@
   <title>{title} - Docs</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=JetBrains+Mono&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/style.css?v=202610301215">
-  <script src="assets/site.js?v=202610301215" defer></script>
-  <script src="assets/docs.js?v=202610301215" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono&family=Nunito:wght@400;600;700;800&family=Silkscreen&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css?v=202611262104">
+  <script src="assets/site.js?v=202611262104" defer></script>
+  <script src="assets/docs.js?v=202611262104" defer></script>
 </head>
 <body>
 <main>
@@ -23,13 +23,18 @@
     <button data-tab="wild">Wild Pokémon</button>
     <button data-tab="items">Items</button>
     <button data-tab="shops">Shops &amp; trades</button>
+    <button data-tab="ai">Trainer AI</button>
   </div>
+
 
   <section id="tab-changes" class="prose">
     <h2>The run</h2>
     <ul>
       <li><strong>Pokémon from outside can't be used.</strong> You begin the descent with an Egg found in the Veil.
         It hatches into Chikorita, Tepig or Sobble, picked at random each run, as their Veil variants (below).</li>
+    </ul>
+    <p class="small muted">On Normal and Hard the game plays as a Nuzlocke (Easy drops these four rules):</p>
+    <ul>
       <li><strong>One catch per area.</strong> Each upper and lower section, and each named place, allows one catch.
         <em>Dupes clause:</em> a Pokémon from an evolution line you already own doesn't use it up. While the catch is
         unused, the game re-rolls a duplicate line up to 8 times. Unown are the exception: no catch limit, no dupes
@@ -51,9 +56,19 @@
       <li><strong>Trainers</strong> have perfect IVs (31 in every stat) on both difficulties.</li>
     </ul>
 
-    <h2>Normal and Hard</h2>
-    <p>You choose a difficulty at the start of the game. Both use the same rebuilt battle AI: it reads your team,
-      switches smartly and won't throw away its moves. Hard changes the teams:</p>
+    <h2>Easy, Normal and Hard</h2>
+    <p>You choose a difficulty at the start of the game. All three use the same rebuilt battle AI: it reads your team,
+      switches smartly and won't throw away its moves.</p>
+    <p><strong>Easy</strong> is for playing without a damage calculator or Nuzlocke rules. It keeps Normal's teams
+      and turns the Nuzlocke off:</p>
+    <ul>
+      <li>fainted Pokémon can be healed and revived;</li>
+      <li>no catch limits and no dupes clause;</li>
+      <li>a lost battle doesn't end the run. Your party is healed and you're set back where you came onto that floor.
+        Lose inside a Killing Floor and you're set back at the shrine you came down from.</li>
+    </ul>
+    <p>Level caps and the Candy Jar work the same on every difficulty.</p>
+    <p><strong>Hard</strong> changes the teams:</p>
     <ul>
       <li>one more Pokémon per team (up to six), chosen for the team's plan;</li>
       <li>held items on almost every Pokémon. On Floors 1-2, only the floor bosses hold Life Orb, Choice items,
@@ -62,7 +77,8 @@
         ability relies on;</li>
       <li>the ace (the last Pokémon) a level or two higher.</li>
     </ul>
-    <p>The <a href="#" data-goto="trainers">Trainers</a> tab shows both versions of every team.</p>
+    <p>The <a href="#" data-goto="trainers">Trainers</a> tab shows both versions of every team (Easy fights the
+      Normal ones).</p>
 
     <h2>Out of battle</h2>
     <ul>
@@ -112,6 +128,181 @@
 
   <section id="tab-shops" hidden>
     <div id="shops-body"></div>
+  </section>
+
+  <section id="tab-ai" class="prose" hidden>
+    <h2>How trainers decide</h2>
+    <p>Every trainer in the Veil, bosses included, runs the same battle AI on every difficulty. Only the teams change
+      between Normal and Hard; Easy fights Normal's teams with this same AI. It doesn't cheat on luck and it doesn't
+      guess what you'll do. It scores its options and picks the best one.</p>
+
+    <h3>Each turn</h3>
+    <ol>
+      <li>Every usable move starts at a score of <strong>100</strong>. A move with no PP left scores 0.</li>
+      <li>Moves that would fail or do nothing (an immune target, a status the target already has) are marked down
+        first, by 10 or 20.</li>
+      <li>Then each move gets the bonuses and penalties below. Many of them only apply part of the time: a "25%"
+        bonus is rolled again every time the move is scored.</li>
+      <li><strong>The highest score is used.</strong> Ties are broken at random.</li>
+      <li>Last, it checks the switching rules. If one fires, it switches instead of using the move.</li>
+    </ol>
+
+    <h3>What it knows</h3>
+    <ul>
+      <li>Everything about the Pokémon you have out: its real moves, ability, held item and Speed. It doesn't need
+        to see them first.</li>
+      <li>Your party, for hazards and for remembering which Pokémon you switch in to absorb its moves.</li>
+      <li>The moves used last turn.</li>
+      <li>It does <strong>not</strong> predict your move or your switch. It plays against the Pokémon in front of it.
+        It doesn't plan around your priority moves either.</li>
+    </ul>
+
+    <h3>How it reads damage</h3>
+    <ul>
+      <li><strong>Its own attacks</strong> are judged on a random damage roll (85-100%), drawn fresh each turn. On
+        a close kill it sometimes thinks it has it and sometimes not.</li>
+      <li><strong>Your attacks</strong> are judged on the middle roll.</li>
+      <li><strong>Speed</strong> is the real stats. For "do I move first" it counts the move's priority.</li>
+    </ul>
+
+    <h2>Attacking moves</h2>
+    <p>Attacks get no bonus just for being attacks. They earn it:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Situation</th><th>Score</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Highest-damage move</strong> (every move that KOs counts as one)</td><td>+6, or +8 a quarter
+          of the time</td></tr>
+        <tr><td><strong>It KOs</strong> and the AI moves first</td><td>+6 more</td></tr>
+        <tr><td>It KOs but the AI moves second</td><td>+3 more</td></tr>
+        <tr><td>A priority attack while the AI is slower and you can KO it</td><td>+11 (+5 if it's already the
+          highest-damage move)</td></tr>
+        <tr><td>A non-best attack with a guaranteed side effect (Nuzzle, Rock Tomb, Icy Wind...)</td><td>+6, then
+          scored like the status move it copies</td></tr>
+        <tr><td>Fake Out / First Impression on the first turn</td><td>+9 (-30 into Inner Focus, Shield Dust or
+          Covert Cloak when it doesn't KO); -40 after that</td></tr>
+        <tr><td>U-turn / Volt Switch / Flip Turn when it needs 4+ hits to KO</td><td>+6</td></tr>
+        <tr><td>Knock Off when it needs 4+ hits and you have an item to lose</td><td>+6</td></tr>
+        <tr><td>Draining moves at half HP or less, when they KO in 4 hits or fewer</td><td>+6</td></tr>
+        <tr><td>Sucker Punch / Thunderclap used last turn</td><td>-20, two times in three</td></tr>
+        <tr><td>Charge moves (Meteor Beam, Sky Attack...) without Power Herb</td><td>-20</td></tr>
+        <tr><td>Recharge moves (Hyper Beam...) that don't KO</td><td>-1</td></tr>
+      </tbody></table></div>
+    <p>So, roughly: a move that KOs while moving first scores 112-114, the hardest hit 106-108, and other attacks stay
+      at 100 unless a special rule lifts them.</p>
+
+    <h2>Status moves</h2>
+    <p>Every status move starts with <strong>+6</strong>, the same as the hardest-hitting attack, so the tie-breakers
+      decide. It's -20 if the AI is Choice-locked. Then:</p>
+    <ul>
+      <li><strong>Its own condition:</strong> -1 if the AI is burned, poisoned, seeded, cursed, infatuated, drowsy or
+        under Perish Song. +1 if <em>your</em> Pokémon is (infatuation aside).</li>
+      <li><strong>Its first turn out:</strong> usually -1 (it would rather attack straight away), unless it plans
+        around Speed Boost, Guts or a Flame Orb.</li>
+      <li><strong>If its best roll already KOs you</strong>, it skips the status-infliction bonuses and attacks.</li>
+    </ul>
+
+    <h3>Setting up</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Situation</th><th>Score</th></tr></thead>
+      <tbody>
+        <tr><td>Your Pokémon is asleep, frozen, recharging or loafing (Truant)</td><td>+3 (90% of the time)</td></tr>
+        <tr><td>You need 4+ hits to KO it (or can't): +2 if it's faster, +1 if slower</td><td>+1 / +2</td></tr>
+        <tr><td>You can OHKO it (and no Sash, Sturdy, Disguise or Substitute saves it)</td><td>-20</td></tr>
+        <tr><td>You have Unaware, Haze, Clear Smog or Topsy-Turvy</td><td>-20</td></tr>
+        <tr><td>You're faster and 2HKO it</td><td>-5</td></tr>
+        <tr><td>You have Roar, Whirlwind, Dragon Tail or Circle Throw (unless it's the last Pokémon)</td><td>-5</td></tr>
+        <tr><td>Attack boost against Foul Play or confusion moves</td><td>-5</td></tr>
+        <tr><td>The stat is already +2</td><td>-1 (80%)</td></tr>
+        <tr><td>Speed boosts when it already outspeeds you</td><td>-20</td></tr>
+        <tr><td>Belly Drum, Shell Smash and the like</td><td>+2, or -2 if you can KO it</td></tr>
+      </tbody></table></div>
+    <p>Defensive boosts follow the same penalties. They get +1 or +2 when they cover the side you actually attack
+      from.</p>
+
+    <h3>Status conditions</h3>
+    <ul>
+      <li><strong>Paralysis:</strong> +2 when slowing you would let the AI outspeed you, or when it has Hex or a
+        flinch move, or when you're already confused or infatuated. +1 otherwise.</li>
+      <li><strong>Sleep</strong> (25% of the time): +1, +1 more with Dream Eater, Nightmare, Snore, Sleep Talk or
+        Hex.</li>
+      <li><strong>Poison</strong> (20% of the time, only above 20% HP): +1 for each of: you have no attacks, it has
+        Protect, it has Venoshock, Hex, Venom Drench or Merciless.</li>
+      <li><strong>Burn / frostbite</strong> (a third of the time): +1, +1 more if you rely on physical attacks
+        (burn) or special attacks (frostbite).</li>
+      <li><strong>Confusion</strong> (25% of the time): +1, more if you're also paralysed or infatuated.</li>
+      <li><strong>Lowering your stats:</strong> -2 for lowering Speed when it's already faster, or a stat you
+        don't attack with. -2 (80%) when you've already been lowered. Otherwise small +1s.</li>
+    </ul>
+
+    <h3>Field moves</h3>
+    <ul>
+      <li><strong>Hazards:</strong> +3 for Sticky Web, +2 for the rest, on its first turn out. -10 against your last
+        Pokémon; -1 once Spikes or Toxic Spikes already have a layer.</li>
+      <li><strong>Tailwind:</strong> +3 if it's slower. <strong>Trick Room:</strong> +4 if it's slower, -1 if
+        not.</li>
+      <li><strong>Weather and terrain:</strong> +2, +1 more with the matching rock or Terrain Extender.</li>
+      <li><strong>Screens:</strong> +1 half the time when they'd help against your attacks, +1 more with Light
+        Clay.</li>
+      <li><strong>Recovery:</strong> +1 when healing wins the one-on-one, -1 otherwise. Never at full HP.</li>
+      <li><strong>Protect:</strong> -20 if your Pokémon can't act anyway; -10 after using it twice in a row (-10 half
+        the time after once).</li>
+      <li><strong>Taunt</strong> +1 half the time against status users. <strong>Encore</strong> +1 when faster
+        and you just used a status move.</li>
+    </ul>
+
+    <h2>Switching</h2>
+    <p>After scoring its moves, a trainer checks these in order. The first one that fires sends in a replacement
+      (only one that scores 0 or better in the table further down). Trapping, binding, Ingrain or an empty bench
+      stop it.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Rule</th><th>When</th><th>Chance</th></tr></thead>
+      <tbody>
+        <tr><td>Perish Song</td><td>its Perish count reaches 0</td><td>always</td></tr>
+        <tr><td>Useless</td><td>from its 3rd turn out, no move scores above 90 against you</td><td>40%</td></tr>
+        <tr><td>Very long fight</td><td>from its 26th turn; this one may send in anything, even a bad match-up</td><td>40%</td></tr>
+        <tr><td>Walled</td><td>from its 6th turn, its best hit does 10% of your HP or less (20% against
+          Leftovers, Black Sludge, Poison Heal, or when it's seeded); singles only</td><td>20%</td></tr>
+        <tr><td>Support</td><td>a support Pokémon (one weak attack or fewer), from its 3rd turn</td><td>20%</td></tr>
+        <tr><td>Weather lost</td><td>the weather or terrain its ability set is gone, from its 3rd turn</td><td>20%</td></tr>
+        <tr><td>Long stall</td><td>from its 13th turn</td><td>20%</td></tr>
+        <tr><td>Regenerator</td><td>at half HP or less</td><td>40%</td></tr>
+        <tr><td>Absorber</td><td>a benched Pokémon's ability absorbs the type of the move you just used</td><td>75%</td></tr>
+      </tbody></table></div>
+    <p>Walled, Support, Weather lost, Long stall and Regenerator never fire while it's holding a stat boost, when it
+      can OHKO you, or when your Pokémon has Pursuit, Roar, Whirlwind, Dragon Tail, Circle Throw or an OHKO move.</p>
+
+    <h3>Who comes in</h3>
+    <p>Each benched Pokémon is scored against your active Pokémon:</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>The candidate...</th><th>Score</th></tr></thead>
+      <tbody>
+        <tr><td>OHKOs you and is faster</td><td>+5</td></tr>
+        <tr><td>OHKOs you and is slower</td><td>+4</td></tr>
+        <tr><td>2HKOs you and is faster (or has Imposter)</td><td>+3</td></tr>
+        <tr><td>2HKOs you and is slower (or is Wobbuffet / Wynaut)</td><td>+2</td></tr>
+        <tr><td>is faster</td><td>+1</td></tr>
+        <tr><td>is slower and you OHKO it</td><td>-1</td></tr>
+        <tr><td>anything else</td><td>0</td></tr>
+      </tbody></table></div>
+    <p>On a switch by choice it also loses 2 if you'd OHKO it on the way in, or 1 if you'd 2HKO it and it's slower.
+      <strong>After a faint</strong> that penalty doesn't apply: the highest score comes in, even a negative one, and
+      ties go to the earliest in its party.</p>
+
+    <h2>Double battles</h2>
+    <ul>
+      <li>Every move is scored against each of your Pokémon and against its partner. The best move-and-target pair
+        wins.</li>
+      <li>The two trainers' Pokémon decide one after the other (in a random order). The second sees what the first
+        chose.</li>
+      <li>Hitting its own partner is -50, unless it helps: an absorbing ability (Water Absorb, Lightning Rod...), a
+        Weakness Policy, Justified, Contrary. Spread moves that would KO the partner score -10.</li>
+      <li>Helping Hand +7 half the time when the partner attacks. Follow Me and Rage Powder +1 half the time when
+        the partner is in KO range. Tailwind and Trick Room count the slower of the pair.</li>
+    </ul>
+
+    <h2>Luck</h2>
+    <p>Three things are random: the AI's own damage roll each turn, the percentage chances above, and ties between
+      equal scores. Everything else is fixed: the same situation with the same rolls gets the same answer.</p>
   </section>
 </main>
 </body>
