@@ -1,6 +1,7 @@
-// The damage calculator page, laid out like Pokémon Showdown's calculator: Pokémon 1 | moves, results and field |
-// Pokémon 2, with the selected result across the top. The maths is in calc-engine.js. Above Pokémon 1: your party and
-// PC boxes from your save (save.js, read in the browser); above Pokémon 2: the opponents, area by area.
+// The damage calculator page, laid out like the Run & Bun / Null calcs: across the top, each side's moves (yours on the
+// left, the opponent's on the right) and the selected result; below, Pokémon 1 | field | Pokémon 2. The maths is in
+// calc-engine.js. Under Pokémon 1: your party and PC boxes from your save (save.js, read in the browser), with the
+// optional matchup colours; under Pokémon 2: the opponents, area by area. Field and side conditions are toggle buttons.
 let G, T, D;
 const C = () => window.VeilCalc;
 const P = {};                     // "p1" / "p2" -> panel state
@@ -36,6 +37,26 @@ function fromSet(set) {
 function sel(id, options, value, onchange, cls) {
   return h("select", { id, class: cls || null, onchange: (e) => onchange(e.target.value) },
     options.map(([v, text]) => h("option", { value: v, selected: String(v) === String(value) ? true : null }, text)));
+}
+
+// an on / off toggle button (aria-pressed): flips itself, then hands the new value to set()
+function toggle(id, text, on, set, title) {
+  const b = h("button", { id, type: "button", class: "sc-tog" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false",
+    title: title || null }, text);
+  b.addEventListener("click", () => {
+    const v = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", v ? "true" : "false");
+    b.classList.toggle("on", v);
+    set(v);
+  });
+  return b;
+}
+
+// a row of buttons where exactly one is on (format, terrain, weather, spikes, difficulty, theme)
+function segButtons(options, value, onpick, cls) {
+  return h("div", { class: "seg sc-seg" + (cls ? " " + cls : ""), role: "group" }, options.map(([v, text]) =>
+    h("button", { type: "button", class: String(value) === String(v) ? "on" : null, "aria-pressed": String(value) === String(v) ? "true" : "false",
+      onclick: () => onpick(v) }, text)));
 }
 
 function renderPanel(id) {
@@ -114,6 +135,7 @@ function renderPanel(id) {
     flag(`${id}-ff`, "Flash Fire on", m.flashFire, (v) => (m.flashFire = v)),
     flag(`${id}-amb`, "Ambush ready", m.ambush, (v) => (m.ambush = v)),
     flag(`${id}-sw`, "Just switched in", m.switchedIn, (v) => (m.switchedIn = v))));
+  const speHead = h("span", { class: "sc-spe muted", title: "Speed after boosts, items, abilities, paralysis and Tailwind" }, `Spe ${spe}`);
 
   // moves: name, power, type, category, crit (and hits for 2-5 hit moves)
   const moves = m.moves.map((mv, i) => {
@@ -128,27 +150,24 @@ function renderPanel(id) {
         disabled: md ? null : true, onchange: (e) => { o.bp = e.target.value === "" ? null : +e.target.value; update(); } }),
       sel(`${id}-ty${i}`, C().TYPES.map((t) => [t, titleCase(t)]), md ? (o.type || md.type) : "NORMAL", (v) => { o.type = v; update(); }, "sc-mvtype"),
       sel(`${id}-cat${i}`, [["Physical", "Physical"], ["Special", "Special"], ["Status", "Status"]], md ? (o.cat || md.cat) : "Physical", (v) => { o.cat = v; update(); }, "sc-mvcat"),
-      h("label", { class: "sc-crit", title: "Critical hit" }, h("input", { id: `${id}-crit${i}`, type: "checkbox", checked: m.crit[i] ? true : null,
-        onchange: (e) => { m.crit[i] = e.target.checked; update(); } }), "Crit"),
+      toggle(`${id}-crit${i}`, "Crit", m.crit[i], (v) => { m.crit[i] = v; update(); }, "Critical hit"),
       multi ? sel(`${id}-hits${i}`, [[0, "auto"], [2, "2 hits"], [3, "3 hits"], [4, "4 hits"], [5, "5 hits"]], m.hits[i] || 0, (v) => { m.hits[i] = +v; update(); }, "sc-hits") : null);
   });
 
   root.replaceChildren(...[
     // (2026-10-29, the author: no "Pokémon 1" / "Pokémon 2" heading - the panel's own Pokémon names it)
-    h("div", { class: "sc-panel-head sc-panel-head-r" }, h("span", { class: "muted small" }, `Speed ${spe}`)),
-    h("div", { class: "sc-pick" }, sprite(m.species, "sc-sprite"), search),
+    h("div", { class: "sc-pick" }, sprite(m.species, "sc-sprite"), search, speHead),
     ...rows,
     h("div", { class: "sc-stats" }, stats),
     ...after,
-    h("div", { class: "sc-h", style: "margin-top:.6rem" }, "Moves"),
+    h("div", { class: "sc-h sc-h-moves" }, "Moves"),
     ...moves,
   ].filter(Boolean));
   store(`calc:${id}`, m);
 }
 
 function flag(id, text, value, set) {
-  return h("label", { class: "sc-check" }, h("input", { id, type: "checkbox", checked: value ? true : null,
-    onchange: (e) => { set(e.target.checked); update(); } }), " ", text);
+  return toggle(id, text, value, (v) => { set(v); update(); });
 }
 
 // ------------------------------------------------------------------------------------------------- field
@@ -160,28 +179,45 @@ function renderField() {
   };
   document.querySelectorAll(".sc-btnrow").forEach((rowEl) => {
     const key = rowEl.dataset.key;
-    rowEl.replaceChildren(rowEl.firstElementChild, h("div", { class: "seg sc-seg" }, groups[key].map(([v, text]) =>
-      h("button", { class: FIELD[key] === v ? "on" : null, onclick: () => { FIELD[key] = v; renderField(); renderPanel("p1"); renderPanel("p2"); update(); } }, text))));
+    rowEl.replaceChildren(rowEl.firstElementChild, segButtons(groups[key], FIELD[key],
+      (v) => { FIELD[key] = v; renderField(); renderPanel("p1"); renderPanel("p2"); update(); }));
   });
+  document.getElementById("field-flags").replaceChildren(
+    ...[["gravity", "Gravity"], ["magicRoom", "Magic Room"], ["wonderRoom", "Wonder Room"]].map(([key, text]) =>
+      toggle(`f-${key}`, text, FIELD[key], (v) => { FIELD[key] = v; update(); })));
+  // (Null's look: your side's buttons down the left, the opponent's down the right, the same list in the same order)
   for (const id of ["p1", "p2"]) {
     const s = SIDE[id];
     const box = document.getElementById(`side-${id}`);
-    const tog = (key, text) => h("label", { class: "sc-check" }, h("input", { id: `side-${id}-${key}`, type: "checkbox", checked: s[key] ? true : null,
-      onchange: (e) => { s[key] = e.target.checked; renderPanel(id); update(); } }), " ", text);
-    box.replaceChildren(h("div", { class: "sc-sub" }, `${label(id)}'s side`),
+    const tog = (key, text, tip) => toggle(`side-${id}-${key}`, text, s[key], (v) => { s[key] = v; renderPanel(id); update(); }, tip);
+    box.replaceChildren(h("div", { class: "sc-sub" }, id === "p1" ? "Your side" : "Opponent's side"),
       tog("stealthRock", "Stealth Rock"),
-      h("div", { class: "sc-check" }, "Spikes ", h("span", { class: "seg sc-seg" }, [0, 1, 2, 3].map((n) =>
-        h("button", { class: s.spikes === n ? "on" : null, onclick: () => { s.spikes = n; renderField(); update(); } }, n)))),
+      h("div", { class: "sc-spikes" }, h("span", { class: "muted" }, "Spikes"),
+        segButtons([0, 1, 2, 3].map((n) => [n, n]), s.spikes, (n) => { s.spikes = n; renderField(); update(); })),
       tog("reflect", "Reflect"), tog("lightScreen", "Light Screen"), tog("auroraVeil", "Aurora Veil"),
       tog("helpingHand", "Helping Hand"), tog("tailwind", "Tailwind"),
-      tog("battery", "Ally's Battery"), tog("powerSpot", "Ally's Power Spot"), tog("steelySpirit", "Ally's Steely Spirit"),
-      tog("friendGuard", "Ally's Friend Guard"), tog("flowerGift", "Flower Gift"), tog("charge", "Charge"),
-      tog("foresight", "Foresight (on it)"));
+      tog("battery", "Battery", "An ally's Battery"), tog("powerSpot", "Power Spot", "An ally's Power Spot"),
+      tog("steelySpirit", "Steely Spirit", "An ally's Steely Spirit"), tog("friendGuard", "Friend Guard", "An ally's Friend Guard"),
+      tog("flowerGift", "Flower Gift"), tog("charge", "Charge"),
+      tog("foresight", "Foresight", "Foresight / Odor Sleuth used on this side's Pokémon"));
   }
-  for (const [key, text] of [["magicRoom", "Magic Room"], ["wonderRoom", "Wonder Room"]]) {
-    const el = document.getElementById(`f-${key}`);
-    if (el) el.checked = FIELD[key];
-  }
+}
+
+// ------------------------------------------------------------------------------------------------- themes
+// (2026-11-28, the author: let people pick the calculator's colours) - CSS custom properties in style.css, keyed by
+// <html data-calc-theme>; calc.html's head applies the saved one before the page paints
+const THEMES = [["void", "Void"], ["slate", "Slate"], ["light", "Light"], ["contrast", "High contrast"]];
+function applyTheme(t) {
+  if (!THEMES.some(([v]) => v === t)) t = "void";
+  document.documentElement.setAttribute("data-calc-theme", t);
+  store("calc:theme", t);       // (store() wraps localStorage in try / catch)
+  return t;
+}
+function renderTheme() {
+  const root = document.getElementById("theme");
+  const cur = document.documentElement.getAttribute("data-calc-theme") || "void";
+  root.replaceChildren(h("span", { class: "muted" }, "Theme"),
+    segButtons(THEMES, cur, (v) => { applyTheme(v); renderTheme(); }, "sc-theme-seg"));
 }
 
 // ------------------------------------------------------------------------------------------------ results
@@ -206,10 +242,13 @@ function moveList(attId) {
     let r = null, err = null;
     try { r = runCalc(attId, i); } catch (e) { err = e.message; }
     const on = selected[0] === attId && selected[1] === i;
-    const pct = err ? "error" : !r ? "" : r.status ? "" : r.eff === 0 ? "0%" : `${r.minPct.toFixed(1)} - ${r.maxPct.toFixed(1)}%`;
-    return h("button", { class: "sc-res" + (on ? " on" : ""), role: "radio", "aria-checked": on ? "true" : "false",
-      onclick: () => { selected = [attId, i]; update(); } },
-      h("span", { class: "sc-res-name" }, G.moves[mv]?.name || mv), h("span", { class: "sc-res-pct" }, pct));
+    const pct = err ? "error" : !r ? "" : r.status ? "-" : r.eff === 0 ? "0%" : `${r.minPct.toFixed(1)} - ${r.maxPct.toFixed(1)}%`;
+    // (the KO count, "~" when it isn't guaranteed)
+    const ko = r && !r.status && r.eff && r.ko?.n ? ` ${r.ko.chance >= 1 ? "" : "~"}${r.ko.n === 1 ? "OHKO" : r.ko.n + "HKO"}` : "";
+    return h("button", { type: "button", class: "sc-res" + (on ? " on" : ""), "aria-pressed": on ? "true" : "false",
+      title: r?.desc || null, onclick: () => { selected = [attId, i]; update(); } },
+      h("span", { class: "sc-res-name" }, G.moves[mv]?.name || mv),
+      h("span", { class: "sc-res-pct" }, pct, ko ? h("span", { class: "sc-res-ko" }, ko) : null));
   }).filter(Boolean);
   box.replaceChildren(...(items.length ? items : [h("div", { class: "muted small" }, "No moves")]));
 }
@@ -232,7 +271,95 @@ function mainResult() {
   rolls.textContent = extra.join("\n");
 }
 
-function update() { moveList("p1"); moveList("p2"); mainResult(); }
+function update() { moveList("p1"); moveList("p2"); mainResult(); paintMatchups(); }
+
+// --------------------------------------------------------------------------------------- matchup colours
+// (2026-11-28, the author) with the toggle on, each of your Pokémon (party and the open box) is coloured against the
+// opponent's Pokémon in Pokémon 2, both at full HP, on the current field and sides (Tailwind, screens, weather...):
+//   green  - survives the opponent's every move (its highest roll), outspeeds (a tie isn't outspeeding) and OHKOs
+//            with its best move's lowest roll;
+//   yellow - not green, but wins the 1v1 trading best moves with its worst rolls against their best;
+//   red    - loses even with its best rolls against their worst;
+//   (grey) - between the two: it comes down to the rolls.
+const MU = { on: false, sig: "", cache: new Map() };
+
+function bestMove(att, def, fl, key) {
+  let best = null;
+  att.moves.forEach((mv, i) => {
+    if (!mv || !G.moves[mv]) return;
+    let r = null;
+    try { r = C().calculate(G, att, def, mv, fl, { override: att.over?.[i] }); } catch (e) { return; }
+    if (!r || r.status || !r.eff) return;
+    if (!best || r[key] > best[key]) best = { mv, name: r.move.name, pri: r.move.pri || 0, min: r.min, max: r.max };
+  });
+  return best;
+}
+
+// does the side with `dmg` a turn (vs. HP `hp`) KO first? `first`: it moves first each turn
+function winsTrade(dmg, hp, foeDmg, foeHP, first) {
+  if (!dmg) return false;
+  const mine = Math.ceil(hp / dmg), theirs = foeDmg ? Math.ceil(foeHP / foeDmg) : Infinity;
+  return first ? mine <= theirs : mine < theirs;
+}
+
+function matchup(s, foeMon) {
+  const full = (m) => Object.assign({}, m, { hpPct: 100, curHP: null });
+  const me = full(fromSaveMon(s)), foe = full(foeMon);
+  const f = field();
+  const toFoe = Object.assign({}, f, { attSide: SIDE.p1, defSide: SIDE.p2 });
+  const toMe = Object.assign({}, f, { attSide: SIDE.p2, defSide: SIDE.p1 });
+  // (speed as the engine works it: Magic Room drops items, Tailwind doubles)
+  const spe = (m, id) => C().speed(G, Object.assign(C().prepare(G, f.magicRoom ? Object.assign({}, m, { item: "" }) : m),
+    { tailwind: !!SIDE[id].tailwind }), f);
+  const myHP = C().prepare(G, me).maxHP, foeHP = C().prepare(G, foe).maxHP;
+  const mySpe = spe(me, "p1"), foeSpe = spe(foe, "p2");
+  const myLow = bestMove(me, foe, toFoe, "min"), myHigh = bestMove(me, foe, toFoe, "max");
+  const theirHigh = bestMove(foe, me, toMe, "max"), theirLow = bestMove(foe, me, toMe, "min");
+  const pct = (d, hp) => `${Math.round((100 * d) / hp)}%`;
+  const why = [`Spe ${mySpe} vs ${foeSpe}`,
+    myLow ? `your best: ${myLow.name} ${pct(myLow.min, foeHP)}-${pct(myLow.max, foeHP)}` : "you can't damage it",
+    theirHigh ? `theirs: ${theirHigh.name} up to ${pct(theirHigh.max, myHP)}` : "it can't damage you"];
+  // first to move: the higher priority, then the faster; a tie goes against you (worst case) or for you (best case)
+  const first = (mine, theirs, tie) => {
+    const a = mine?.pri || 0, b = theirs?.pri || 0;
+    return a !== b ? a > b : mySpe !== foeSpe ? mySpe > foeSpe : tie;
+  };
+  const survives = !theirHigh || theirHigh.max < myHP;
+  if (survives && mySpe > foeSpe && myLow && myLow.min >= foeHP) return { c: "green", why };
+  if (winsTrade(myLow?.min, foeHP, theirHigh?.max, myHP, first(myLow, theirHigh, false))) return { c: "yellow", why };
+  if (!winsTrade(myHigh?.max, foeHP, theirLow?.min, myHP, first(myHigh, theirLow, true))) return { c: "red", why };
+  return { c: "mixed", why };
+}
+
+const MU_TEXT = { green: "Wins outright: survives anything, outspeeds and OHKOs", yellow: "Wins the 1v1, but not cleanly",
+  red: "Loses the 1v1", mixed: "Comes down to the rolls" };
+
+function paintMatchups() {
+  const slots = document.querySelectorAll("#mine .sc-ibtn[data-mu-slot]");
+  const foe = P.p2?.mon;
+  const sig = MU.on && foe ? JSON.stringify([foe, FIELD, SIDE]) : "";
+  if (sig !== MU.sig) { MU.sig = sig; MU.cache.clear(); }
+  const against = document.getElementById("mu-against");
+  if (against && foe) against.textContent = `Against ${G.species[foe.species]?.name || "Pokémon 2"}: both at full HP, `
+    + "on this field, trading best moves. Hover one of yours for the numbers.";
+  for (const el of slots) {
+    el.classList.remove("mu-green", "mu-yellow", "mu-red", "mu-mixed");
+    el.title = el.dataset.tip;
+    el.setAttribute("aria-label", el.dataset.tip);
+    if (!sig || !el._mon) continue;
+    const key = JSON.stringify(el._mon);
+    let res = MU.cache.get(key);
+    if (!res) {
+      try { res = matchup(el._mon, foe); } catch (e) { res = { c: "", why: [e.message] }; }
+      MU.cache.set(key, res);
+    }
+    if (!res.c) continue;
+    el.classList.add(`mu-${res.c}`);
+    const text = `${el.dataset.tip}\n${MU_TEXT[res.c]}\n${res.why.join("; ")}`;
+    el.title = text;
+    el.setAttribute("aria-label", text);
+  }
+}
 
 function findTrainer(tid) {
   for (const f of T.floors) for (const p of f.places) for (const t of p.trainers) if (t.id === tid) return { t, floor: f.floor, place: p.place };
@@ -286,8 +413,17 @@ function renderMine() {
     P.p1.mon = fromSaveMon(s); renderPanel("p1"); renderMine(); update();
   });
   const head = h("div", { class: "sc-panel-head" }, h("div", { class: "sc-h" }, "Your Pokémon"),
-    h("span", {}, h("button", { class: "sc-mini", onclick: pick }, "Import .sav"),
-      MINE.save ? h("button", { class: "sc-mini", onclick: () => { MINE.save = null; store("calc:save", null); renderMine(); } }, "Clear") : null));
+    h("span", { class: "sc-head-btns" },
+      MINE.save ? toggle("mu-toggle", "Matchup colours", MU.on, (v) => { MU.on = v; store("calc:matchup", v); renderMine(); },
+        "Colour your Pokémon by how they fare against the opponent's Pokémon") : null,
+      h("button", { type: "button", class: "sc-mini", onclick: pick }, "Import .sav"),
+      MINE.save ? h("button", { type: "button", class: "sc-mini", onclick: () => { MINE.save = null; store("calc:save", null); renderMine(); } }, "Clear") : null));
+  const legend = MU.on ? h("div", { class: "sc-mu-legend", "aria-label": "Matchup colours" },
+    h("span", { class: "sc-mu-key mu-green" }, h("i"), "Survives every move, outspeeds and OHKOs"),
+    h("span", { class: "sc-mu-key mu-yellow" }, h("i"), "Wins the 1v1, not that cleanly (its worst rolls vs. their best)"),
+    h("span", { class: "sc-mu-key mu-red" }, h("i"), "Loses even with its best rolls vs. their worst"),
+    h("span", { class: "sc-mu-key mu-mixed" }, h("i"), "Comes down to the rolls"),
+    h("span", { class: "sc-hint", id: "mu-against" })) : null;
   if (!MINE.save) {
     root.replaceChildren(...[head, h("div", { class: "sc-drop", id: "save-drop", onclick: pick, role: "button", tabindex: 0 },
       "Drop your save file here (or anywhere on the page) to load your party and PC boxes. ",
@@ -303,6 +439,9 @@ function renderMine() {
     const el = s ? btn(s) : h("span", { class: "sc-ibtn empty", "aria-label": "Empty slot" },
       h("span", { class: "sc-icon", style: "background:none" }));
     if (s) {
+      el._mon = s;
+      el.dataset.tip = setTip(s);
+      el.dataset.muSlot = "";
       el.draggable = true;
       el.addEventListener("dragstart", (e) => {
         e.dataTransfer.setData("application/x-veil-slot", JSON.stringify({ where, box: MINE.box, i }));
@@ -324,13 +463,14 @@ function renderMine() {
     });
     return el;
   };
-  root.replaceChildren(head,
+  root.replaceChildren(...[head, legend,
     h("div", { class: "sc-sub muted small" }, "Party ", h("span", { class: "sc-hint" }, "· drag to move between the party and boxes")),
     h("div", { class: "sc-icons" }, party.map((s, i) => slot(s, "party", i))),
     h("div", { class: "sc-row2" }, h("span", { class: "muted small" }, "Box"),
       sel("mine-box", boxes.map((b, i) => [i, `${b.name} (${b.mons.filter(Boolean).length})`]), MINE.box,
         (v) => { MINE.box = +v; renderMine(); })),
-    h("div", { class: "sc-grid" }, box.mons.map((s, i) => slot(s, "box", i))));
+    h("div", { class: "sc-grid" }, box.mons.map((s, i) => slot(s, "box", i)))].filter(Boolean));
+  paintMatchups();
 }
 
 // a dragged Pokémon onto another slot: the two trade places (the party closes up; it never empties)
@@ -413,8 +553,7 @@ function renderFinder() {
   }
   root.replaceChildren(
     h("div", { class: "sc-panel-head" }, h("div", { class: "sc-h" }, "Opponents"),
-      h("span", { class: "seg sc-seg" }, [["normal", "Normal"], ["hard", "Hard"]].map(([v, text]) =>
-        h("button", { class: FIND.diff === v ? "on" : null, onclick: () => { FIND.diff = v; switchDiff(); renderFinder(); } }, text)))),
+      segButtons([["normal", "Normal"], ["hard", "Hard"]], FIND.diff, (v) => { FIND.diff = v; switchDiff(); renderFinder(); })),
     h("div", { class: "sc-row2" },
       sel("find-floor", floors.map((f) => [f, `Floor ${f}`]), FIND.floor, (v) => { FIND.floor = +v; FIND.area = ""; renderFinder(); }),
       h("select", { id: "find-area", onchange: (e) => { FIND.area = e.target.value; renderFinder(); } },
@@ -573,10 +712,8 @@ async function init() {
   const f = store("calc:find");
   if (f && T.floors.some((x) => x.floor === f.floor)) Object.assign(FIND, f);
   followTrainer(P.p2.mon);
-  for (const key of ["gravity", "magicRoom", "wonderRoom"]) {
-    document.getElementById(`f-${key}`).addEventListener("change", (e) => { FIELD[key] = e.target.checked; update(); });
-  }
-  renderField(); renderPanel("p1"); renderPanel("p2");
+  MU.on = store("calc:matchup") === true;
+  renderTheme(); renderField(); renderPanel("p1"); renderPanel("p2");
   renderMine(); renderFinder(); renderIO(); dropAnywhere();
   update();
 }

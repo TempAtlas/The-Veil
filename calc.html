@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title} - Damage Calculator</title>
+  <!-- the calculator's colour theme, set before the page paints (calc.js's theme picker writes it) -->
+  <script>try { var t = JSON.parse(localStorage.getItem("veil:calc:theme")); if (t) document.documentElement.setAttribute("data-calc-theme", t); } catch (e) {}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=JetBrains+Mono&family=Nunito:wght@400;600;700;800&family=Silkscreen&display=swap" rel="stylesheet">
@@ -13,59 +15,59 @@
   <script src="assets/save.js?v=202611262146" defer></script>
   <script src="assets/calc.js?v=202611262146" defer></script>
 </head>
-<body>
+<body class="calc-page">
 <main class="sc-main">
   <datalist id="dl-sets"></datalist>
   <datalist id="dl-moves"></datalist>
   <datalist id="dl-abilities"></datalist>
 
-  <!-- the selected calculation, across the top -->
-  <section class="sc-result" id="main-result" aria-live="polite">
-    <div class="sc-result-main" id="result-text">Loading…</div>
-    <div class="sc-result-rolls" id="result-rolls"></div>
+  <!-- across the top: each side's moves (yours on the left, the opponent's on the right), then the chosen result -->
+  <section class="sc-top" aria-label="Results">
+    <div class="sc-titlebar">
+      <h1 class="sc-title">Damage Calculator</h1>
+      <div class="sc-theme" id="theme"></div>
+    </div>
+    <div class="sc-movelists">
+      <div class="sc-ml"><div class="sc-h" id="moves-p1-title">Pokémon 1's moves</div><div class="sc-mlist" id="moves-p1"></div></div>
+      <div class="sc-ml"><div class="sc-h" id="moves-p2-title">Pokémon 2's moves</div><div class="sc-mlist" id="moves-p2"></div></div>
+    </div>
+    <div class="sc-result" id="main-result" aria-live="polite">
+      <div class="sc-result-main" id="result-text">Loading…</div>
+      <div class="sc-result-rolls" id="result-rolls"></div>
+    </div>
   </section>
 
   <div class="sc">
-    <div class="sc-col">
+    <div class="sc-col sc-col-1">
       <section class="sc-panel" id="p1" aria-label="Pokémon 1"></section>
       <!-- your party and PC boxes, from your save (read in the browser; never uploaded) -->
       <section class="sc-box sc-team" id="mine" aria-label="Your Pokémon"></section>
     </div>
 
-    <section class="sc-mid">
-      <div class="sc-movelists">
-        <div><div class="sc-h" id="moves-p1-title">Pokémon 1's moves</div><div id="moves-p1"></div></div>
-        <div><div class="sc-h" id="moves-p2-title">Pokémon 2's moves</div><div id="moves-p2"></div></div>
-      </div>
-      <p class="sc-note">Select a move to see the detailed result above.</p>
-
-      <div class="sc-box" id="field">
+    <div class="sc-col sc-mid">
+      <section class="sc-box" id="field" aria-label="Field">
         <div class="sc-h">Field</div>
         <div class="sc-btnrow" data-key="format"><span>Format</span></div>
         <div class="sc-btnrow" data-key="terrain"><span>Terrain</span></div>
         <div class="sc-btnrow" data-key="weather"><span>Weather</span></div>
-        <div class="sc-flags">
-          <label class="sc-check"><input type="checkbox" id="f-gravity"> Gravity</label>
-          <label class="sc-check"><input type="checkbox" id="f-magicRoom"> Magic Room</label>
-          <label class="sc-check"><input type="checkbox" id="f-wonderRoom"> Wonder Room</label>
-        </div>
+        <div class="sc-flags" id="field-flags"></div>
         <div class="sc-sides">
           <div id="side-p1"></div>
           <div id="side-p2"></div>
         </div>
-      </div>
+      </section>
 
-      <div class="sc-box sc-io" id="io"></div>
+      <section class="sc-box sc-io" id="io" aria-label="Import and export"></section>
 
       <p class="sc-note">Built on the game's own data: the Veil's starter variants, the reworked Illuminate and every
         trainer's sets on Normal and Hard. The game has no EVs, so there are none here. KO chances include hazards,
         Leftovers / Black Sludge and weather or status chip.</p>
-    </section>
+    </div>
 
-    <div class="sc-col">
-      <!-- the opponents, area by area: each trainer's team, and the area's wild Pokémon -->
-      <section class="sc-box sc-team" id="finder" aria-label="Opponents by area"></section>
+    <div class="sc-col sc-col-2">
       <section class="sc-panel" id="p2" aria-label="Pokémon 2"></section>
+      <!-- the opponents, area by area, under the opponent's panel: each trainer's team, and the area's wild Pokémon -->
+      <section class="sc-box sc-team" id="finder" aria-label="Opponents by area"></section>
     </div>
   </div>
   <div class="sc-dropveil" id="dropveil" hidden><div>Drop your save to load your party and boxes</div></div>

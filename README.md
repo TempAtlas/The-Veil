@@ -55,7 +55,7 @@ in this repo; by default it looks for one beside the project, and skips if there
 |---|---|
 | `index.html` | About |
 | `docs.html`, `assets/docs.js` | Documentation, with each floor hidden until opened |
-| `calc.html`, `assets/calc.js`, `assets/calc-engine.js` | Damage calculator (the engine is pure and runs in Node): your party and boxes from a dropped save, the opponents by floor and area, Showdown import / export |
+| `calc.html`, `assets/calc.js`, `assets/calc-engine.js` | Damage calculator (the engine is pure and runs in Node): your party and boxes from a dropped save (with optional matchup colours), the opponents by floor and area, Showdown import / export, colour themes |
 | `assets/save.js` | Reads a save in the browser (never uploaded) |
 | `assets/icons.png` | Party icons, from the game's own graphics (generated) |
 | `patcher.html` | Patcher (coming soon) |
