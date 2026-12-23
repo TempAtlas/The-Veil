@@ -667,7 +667,9 @@ function renderIO() {
 
 // ------------------------------------------------------------------------------------------------- start
 async function init() {
-  [G, T, D] = await Promise.all([loadJSON("game.json"), loadJSON("trainers.json"), loadJSON("docs.json")]);
+  const veil = await loadVeil();
+  ({ game: G, trainers: T, docs: D } = veil);
+  const fresh = codeBox(veil);
   const dls = document.getElementById("dl-sets");
   for (const [k, sp] of Object.entries(G.species)) {
     const n = SETS.has(sp.name) ? `${sp.name} [${k}]` : sp.name;
@@ -712,6 +714,7 @@ async function init() {
   const f = store("calc:find");
   if (f && T.floors.some((x) => x.floor === f.floor)) Object.assign(FIND, f);
   followTrainer(P.p2.mon);
+  if (fresh) Object.assign(FIND, { floor: fresh, area: "" });
   MU.on = store("calc:matchup") === true;
   renderTheme(); renderField(); renderPanel("p1"); renderPanel("p2");
   renderMine(); renderFinder(); renderIO(); dropAnywhere();

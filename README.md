@@ -10,21 +10,28 @@ patch is added deliberately at launch. Until then the patcher page says "Coming 
 
 ## Updating the data
 
-Everything under `data/` is generated from the game's source tree by the build repo:
+Everything under `data/` and `maps/` is generated from the game by the build repo, and sealed there by floor:
 
 ```
-python3 tools/scripts/build_site_data.py <path to this repo>/data
+python3 tools/editor/build_data.py
+python3 tools/scripts/site_from_game.py BASE
+python3 tools/scripts/site_maps_from_game.py
+node tools/scripts/site_lock.js
+bash website/tools/stamp-version.sh
 ```
 
-Run it inside WSL, from the game repo. It writes `game.json` (species, moves, abilities, items, level caps, and what
-the calculator needs to read a save: the numbers a save stores, each species' ability slots and growth rate),
-`trainers.json` (every team on Normal and Hard) and `docs.json` (encounters, items, shops, trades, and the species
-that differ from the expansion the game is built on). It also draws `assets/icons.png`, every species' party icon
-from the game's own graphics and icon palettes.
+- `data/game.json`: species, moves, abilities, items, and what the calculator needs to read a save.
+- `data/open.json`: Floor 1 and the changed species.
+- `data/v/*.dat`: the other floors, encrypted (AES-GCM), with their map pictures. Some of the files are filling.
+- `data/keys.json`: what a floor's code or the password for everything opens (PBKDF2). Some of the slots are filling.
+- `assets/icons.png`: every species' party icon, from the game's own graphics.
+
+The codes, the keys and the open data stay in the build repo. Never copy them here. The lock keeps spoilers away from
+players; a five-letter code won't stop somebody who sets a computer on it.
 
 ## Previewing locally
 
-The pages load `data/*.json`, which browsers won't do from a `file://` page, so serve the folder:
+The pages load their data, which browsers won't do from a `file://` page, so serve the folder:
 
 ```
 node tools/serve.js
@@ -54,10 +61,10 @@ in this repo; by default it looks for one beside the project, and skips if there
 | Path | What |
 |---|---|
 | `index.html` | About |
-| `docs.html`, `assets/docs.js` | Documentation, with each floor hidden until opened |
+| `docs.html`, `assets/docs.js` | Documentation, a floor at a time |
 | `calc.html`, `assets/calc.js`, `assets/calc-engine.js` | Damage calculator (the engine is pure and runs in Node): your party and boxes from a dropped save (with optional matchup colours), the opponents by floor and area, Showdown import / export, colour themes |
 | `assets/save.js` | Reads a save in the browser (never uploaded) |
 | `assets/icons.png` | Party icons, from the game's own graphics (generated) |
 | `patcher.html` | Patcher (coming soon) |
-| `assets/site.js` | Header, footer, data loading. The game's title is set here once |
+| `assets/site.js` | Header, footer, data loading, the floors' codes. The game's title is set here once |
 | `assets/style.css` | Styles |

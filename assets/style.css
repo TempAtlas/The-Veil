@@ -515,3 +515,12 @@ button.mp-row:hover, .mp-row.on { background: var(--panel-2) !important; }
 .mp-wild-h { color: var(--gold); font-weight: 700; margin: .45rem 0 .15rem; font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; }
 .mp-wild-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: .4rem; font-size: 13px; padding: 0 .3rem; }
 .mp-wild-rate { color: var(--muted); font-size: 12px; }
+
+/* the floors' codes */
+.codes { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 0 1.2rem; }
+.codes .code-text { flex: 1 1 22rem; }
+.code-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.code-form input { width: 11rem; letter-spacing: .12em; text-transform: uppercase; }
+.code-form input::placeholder { letter-spacing: normal; text-transform: none; }
+.code-say.bad, .codes .bad { color: var(--bad); }
+.code-forget { background: none; border: 0; padding: .2rem 0; color: var(--muted, inherit); text-decoration: underline; cursor: pointer; }

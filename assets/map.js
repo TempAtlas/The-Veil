@@ -1,4 +1,4 @@
-// The Map page: every map of a floor as built (maps/*.png, build_site_maps.py) with its trainers, items, hidden
+// The Map page: every map of an open floor as built (site_maps_from_game.py) with its trainers, items, hidden
 // items and Delver trades as markers. A trainer's card shows the team on Normal or Hard and opens it in the damage
 // calculator. map.html#Veil_F1_Seam opens a map; &t=TRAINER_ID picks a trainer on it.
 let G, T, M;
@@ -281,14 +281,17 @@ function merge(slots) {
 
 // ------------------------------------------------------------------------------------------------ start
 async function init() {
-  [G, T, M] = await Promise.all([loadJSON("game.json"), loadJSON("trainers.json"), loadJSON("maps.json")]);
+  const veil = await loadVeil();
+  ({ game: G, trainers: T, maps: M } = veil);
+  const fresh = codeBox(veil);
   for (const f of T.floors) for (const p of f.places) for (const t of p.trainers) TRAINERS.set(t.id, { t, floor: f.floor, place: p.place });
   const st = store("map:state") || {};
   if (ZOOMS.includes(st.zoom)) S.zoom = st.zoom;
   if (st.diff === "hard") S.diff = "hard";
   if (st.show) Object.assign(S.show, st.show);
   window.addEventListener("hashchange", () => { if (fromHash()) renderAll(); });
-  if (fromHash()) renderAll();
+  if (fresh) openFloor(fresh);
+  else if (fromHash()) renderAll();
   else if (st.floor && M.floors.some((f) => f.floor === st.floor)) openFloor(st.floor);
   else renderAll();
 }

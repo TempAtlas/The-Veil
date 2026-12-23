@@ -1,6 +1,6 @@
 // The Docs page: tabs, and the floor-gated trainer / wild / item listings built from data/*.json.
-const FLOORS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-let GAME, TRAINERS, DOCS;
+let FLOORS = [1];                                 // (the floors this browser has the code for)
+let GAME, TRAINERS, DOCS, VEIL;
 const state = { tab: "changes", trainerFloor: null, wildFloor: null, itemFloor: null, diff: "normal", shops: false };
 
 const speciesName = (k) => GAME.species[k]?.name || titleCase(k);
@@ -18,7 +18,7 @@ function floorButtons(id, key, render) {
 
 // ------------------------------------------------------------------------------------------------- changes
 function renderChanges() {
-  document.getElementById("caps").textContent = GAME.caps.join(" → ");
+  document.getElementById("caps").textContent = GAME.caps.join(" → ") + (VEIL.all ? "" : " → …");
   const rows = {};
   for (const c of DOCS.speciesChanges) (rows[c.species] ||= { name: c.name })[c.field] = c;
   const body = document.querySelector("#species-changes tbody");
@@ -149,7 +149,7 @@ function renderItems() {
 function renderShops() {
   const body = document.getElementById("shops-body");
   if (!state.shops) {
-    return body.replaceChildren(h("div", { class: "gate" }, h("p", {}, "Shop stock and the Lost Delvers' trades, all floors."),
+    return body.replaceChildren(h("div", { class: "gate" }, h("p", {}, "Shop stock and the Lost Delvers' trades, on the floors you've opened."),
       h("button", { class: "primary", onclick: () => { state.shops = true; renderShops(); } }, "Show shops and trades")));
   }
   const out = DOCS.shops.map((s) => [h("div", { class: "place" }, s.title), h("div", { class: "panel table-wrap" }, h("table", {},
@@ -170,7 +170,10 @@ function showTab(tab) {
 }
 
 async function init() {
-  [GAME, TRAINERS, DOCS] = await Promise.all([loadJSON("game.json"), loadJSON("trainers.json"), loadJSON("docs.json")]);
+  VEIL = await loadVeil();
+  ({ game: GAME, trainers: TRAINERS, docs: DOCS, floors: FLOORS } = VEIL);
+  const fresh = codeBox(VEIL);
+  if (fresh) state.trainerFloor = state.wildFloor = state.itemFloor = fresh;
   document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
   document.querySelectorAll("[data-goto]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showTab(a.dataset.goto); }));
   document.querySelectorAll("#diff button").forEach((b) => b.addEventListener("click", () => {
